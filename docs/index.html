@@ -215,6 +215,36 @@
       border-radius: 999px;
       margin-top: 6px;
     }
+    /* Flashcards */
+    .fc-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .fc-tab {
+      background: var(--surface-2); color: #cbd5e1; border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 13px; font-size: 0.84rem; cursor: pointer; font-weight: 600;
+    }
+    .fc-tab.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .fc-card {
+      background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+      border: 1.5px solid #38bdf866;
+      border-radius: 16px;
+      padding: 26px 20px;
+      min-height: 195px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+      user-select: none;
+    }
+    .fc-card:active { transform: scale(0.985); }
+    .fc-card.flipped { border-color: #22c55e88; background: linear-gradient(145deg, #0f172a 0%, #172554 100%); }
+    .fc-tag { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; color: #7dd3fc; margin-bottom: 10px; font-weight: 700; }
+    .fc-front-text { font-size: 1.25rem; font-weight: 700; color: #f8fafc; }
+    .fc-back-title { font-size: 1.05rem; font-weight: 700; color: #86efac; margin-bottom: 8px; }
+    .fc-back-desc { font-size: 0.93rem; color: #e2e8f0; max-width: 640px; }
+    .fc-hint { font-size: 0.78rem; color: var(--muted); margin-top: 12px; }
+    .fc-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -248,6 +278,35 @@
       <div id="tiktokBox" style="margin-top:16px;display:none;">
         <div style="font-weight:700;font-size:0.95rem;color:#7dd3fc;margin-bottom:8px;">🎬 Video TikTok / Reels dọc (9:16) sẵn sàng đăng:</div>
         <video id="tiktokVideo" controls playsinline style="width:100%;max-width:340px;border-radius:14px;border:1px solid #334155;display:block;"></video>
+      </div>
+    </section>
+
+    <!-- Flashcards -->
+    <section class="card" id="flashcardSection">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <h2 class="section-title" style="margin:0;">🃏 Lật Thẻ Flashcard Ôn Nhanh (2 phút)</h2>
+        <span id="fcStats" style="font-size:0.84rem;color:#7dd3fc;font-weight:600;"></span>
+      </div>
+      <div class="fc-tabs">
+        <button class="fc-tab active" data-cat="all">Tất cả</button>
+        <button class="fc-tab" data-cat="en">🇬🇧 Từ vựng Tiếng Anh</button>
+        <button class="fc-tab" data-cat="ta">📊 TA &amp; 5 Môn Học</button>
+        <button class="fc-tab" data-cat="unseen">🔁 Chỉ thẻ chưa nhớ</button>
+      </div>
+      <div id="fcCard" class="fc-card" title="Chạm để lật thẻ">
+        <div class="fc-tag" id="fcTag"></div>
+        <div id="fcBody"></div>
+        <div class="fc-hint" id="fcHint">👆 Chạm vào thẻ để xem giải thích</div>
+      </div>
+      <div class="fc-actions">
+        <div style="display:flex;gap:8px;">
+          <button id="fcPrevBtn" class="btn">← Trước</button>
+          <button id="fcNextBtn" class="btn">Tiếp →</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="fcReviewBtn" class="btn" style="border-color:#f59e0b;color:#fde68a;">🔁 Ôn lại</button>
+          <button id="fcKnownBtn" class="btn" style="background:#14532d;border-color:#22c55e;color:#bbf7d0;">✅ Đã nhớ</button>
+        </div>
       </div>
     </section>
 
@@ -561,7 +620,8 @@
     episodes.forEach((ep, idx) => {
       const opt = document.createElement("option");
       opt.value = idx;
-      opt.textContent = `${ep.generated_date_vn} (${ep.generated_time_vn}) — ${ep.lesson.title.split(":")[0]}`;
+      const ses = ep.session_label ? `${ep.session_label} · ` : "";
+      opt.textContent = `${ses}${ep.generated_date_vn} (${ep.generated_time_vn}) — ${ep.lesson.title.split(":")[0]}`;
       epSelect.appendChild(opt);
     });
     epSelect.onchange = () => renderEpisode(episodes[Number(epSelect.value)]);
@@ -592,6 +652,150 @@
     };
 
     if (episodes.length > 0) renderEpisode(episodes[0]);
+
+    // --- Flashcard Deck Builder (auto-collected across all saved episodes) ---
+    const FC_STORAGE_KEY = "daily_ta_known_cards_v1";
+    let knownSet = new Set(JSON.parse(localStorage.getItem(FC_STORAGE_KEY) || "[]"));
+
+    function buildFlashcards() {
+      const cards = [];
+      const seenKeys = new Set();
+      episodes.forEach(ep => {
+        const en = ep.briefing && ep.briefing.english_summary;
+        if (en && Array.isArray(en.vocab)) {
+          en.vocab.forEach(v => {
+            const key = "en:" + String(v.term || "").toLowerCase().trim();
+            if (!v.term || seenKeys.has(key)) return;
+            seenKeys.add(key);
+            cards.push({
+              id: key,
+              cat: "en",
+              tag: "🇬🇧 Từ vựng Tiếng Anh",
+              front: v.term,
+              backTitle: v.vn || "",
+              backDesc: v.meaning || "",
+            });
+          });
+        }
+        if (ep.lesson && ep.lesson.title) {
+          const lKey = "ta:lesson:" + ep.lesson.id;
+          if (!seenKeys.has(lKey)) {
+            seenKeys.add(lKey);
+            cards.push({
+              id: lKey,
+              cat: "ta",
+              tag: "📊 Phân tích kỹ thuật (TA)",
+              front: ep.lesson.title,
+              backTitle: "Cách nhận biết: " + (ep.lesson.how_to_spot || ""),
+              backDesc: ep.lesson.concept_plain || "",
+            });
+          }
+        }
+        const uni = (ep.briefing && ep.briefing.uni_exam_examples) || [];
+        uni.forEach(ex => {
+          const uKey = "uni:" + String(ex.subject || "") + ":" + String(ex.concept || "").slice(0, 32);
+          if (!ex.concept || seenKeys.has(uKey)) return;
+          seenKeys.add(uKey);
+          cards.push({
+            id: uKey,
+            cat: "ta",
+            tag: "📚 " + (ex.subject || "Môn học"),
+            front: ex.concept,
+            backTitle: "Ví dụ thi tự luận (" + (ep.generated_date_vn || "") + ")",
+            backDesc: ex.essay_example || "",
+          });
+        });
+      });
+      return cards;
+    }
+
+    const allCards = buildFlashcards();
+    let fcCat = "all";
+    let fcIdx = 0;
+    let fcFlipped = false;
+
+    const fcCardEl = document.getElementById("fcCard");
+    const fcTagEl = document.getElementById("fcTag");
+    const fcBodyEl = document.getElementById("fcBody");
+    const fcHintEl = document.getElementById("fcHint");
+    const fcStatsEl = document.getElementById("fcStats");
+
+    function getFilteredCards() {
+      if (fcCat === "en") return allCards.filter(c => c.cat === "en");
+      if (fcCat === "ta") return allCards.filter(c => c.cat === "ta");
+      if (fcCat === "unseen") return allCards.filter(c => !knownSet.has(c.id));
+      return allCards;
+    }
+
+    function renderFlashcard() {
+      const list = getFilteredCards();
+      const knownCount = allCards.filter(c => knownSet.has(c.id)).length;
+      fcStatsEl.textContent = `Đã nhớ: ${knownCount}/${allCards.length} thẻ`;
+
+      if (!list.length) {
+        fcCardEl.classList.remove("flipped");
+        fcTagEl.textContent = "🎉 Tuyệt vời!";
+        fcBodyEl.innerHTML = `<div class="fc-front-text" style="font-size:1.05rem;">Bạn đã nhớ hết các thẻ trong mục này!</div>`;
+        fcHintEl.textContent = "Chuyển sang tab 'Tất cả' để ôn lại hoặc đợi bài mới ngày mai.";
+        return;
+      }
+
+      if (fcIdx >= list.length) fcIdx = 0;
+      if (fcIdx < 0) fcIdx = list.length - 1;
+      const card = list[fcIdx];
+      const isKnown = knownSet.has(card.id);
+
+      fcTagEl.textContent = `${card.tag} · Thẻ ${fcIdx + 1}/${list.length} ${isKnown ? "· ✅ Đã nhớ" : ""}`;
+      if (!fcFlipped) {
+        fcCardEl.classList.remove("flipped");
+        fcBodyEl.innerHTML = `<div class="fc-front-text">${card.front}</div>`;
+        fcHintEl.textContent = "👆 Chạm vào thẻ để lật xem nghĩa & ví dụ";
+      } else {
+        fcCardEl.classList.add("flipped");
+        fcBodyEl.innerHTML = `
+          <div class="fc-back-title">${card.backTitle}</div>
+          <div class="fc-back-desc">${card.backDesc}</div>
+        `;
+        fcHintEl.textContent = "👆 Chạm lại để úp thẻ";
+      }
+    }
+
+    fcCardEl.onclick = () => {
+      if (!getFilteredCards().length) return;
+      fcFlipped = !fcFlipped;
+      renderFlashcard();
+    };
+    document.getElementById("fcPrevBtn").onclick = () => { fcIdx -= 1; fcFlipped = false; renderFlashcard(); };
+    document.getElementById("fcNextBtn").onclick = () => { fcIdx += 1; fcFlipped = false; renderFlashcard(); };
+    document.getElementById("fcKnownBtn").onclick = () => {
+      const list = getFilteredCards();
+      if (!list.length) return;
+      knownSet.add(list[fcIdx].id);
+      localStorage.setItem(FC_STORAGE_KEY, JSON.stringify(Array.from(knownSet)));
+      if (fcCat !== "unseen") fcIdx += 1;
+      fcFlipped = false;
+      renderFlashcard();
+    };
+    document.getElementById("fcReviewBtn").onclick = () => {
+      const list = getFilteredCards();
+      if (!list.length) return;
+      knownSet.delete(list[fcIdx].id);
+      localStorage.setItem(FC_STORAGE_KEY, JSON.stringify(Array.from(knownSet)));
+      fcIdx += 1;
+      fcFlipped = false;
+      renderFlashcard();
+    };
+    document.querySelectorAll(".fc-tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".fc-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        fcCat = btn.dataset.cat;
+        fcIdx = 0;
+        fcFlipped = false;
+        renderFlashcard();
+      };
+    });
+    renderFlashcard();
   </script>
 </body>
 </html>
