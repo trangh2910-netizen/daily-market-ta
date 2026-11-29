@@ -2,10 +2,10 @@ name: Daily Market & TA Podcast
 
 on:
   schedule:
-    # 05:47 sáng giờ Việt Nam (22:47 UTC hôm trước) mỗi ngày — tránh phút :00 cao điểm của GitHub Actions
+    # 05:47 sáng giờ Việt Nam (22:47 UTC hôm trước) mỗi ngày — Bản Sáng
     - cron: "47 22 * * *"
-    # 18:37 tối giờ Việt Nam (11:37 UTC) Thứ 2 - Thứ 6
-    - cron: "37 11 * * 1-5"
+    # 18:37 tối giờ Việt Nam (11:37 UTC) mỗi ngày (kể cả T7, CN) — Bản Tối
+    - cron: "37 11 * * *"
   workflow_dispatch:
 
 permissions:

@@ -572,7 +572,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     episodes.forEach((ep, idx) => {
       const opt = document.createElement("option");
       opt.value = idx;
-      opt.textContent = `${ep.generated_date_vn} (${ep.generated_time_vn}) — ${ep.lesson.title.split(":")[0]}`;
+      const ses = ep.session_label ? `${ep.session_label} · ` : "";
+      opt.textContent = `${ses}${ep.generated_date_vn} (${ep.generated_time_vn}) — ${ep.lesson.title.split(":")[0]}`;
       epSelect.appendChild(opt);
     });
     epSelect.onchange = () => renderEpisode(episodes[Number(epSelect.value)]);

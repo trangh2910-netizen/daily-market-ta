@@ -58,18 +58,24 @@ def _load_existing_episodes() -> list[dict[str, Any]]:
     return []
 
 
-def prepare_context() -> dict[str, Any]:
+def prepare_context(session: str | None = None) -> dict[str, Any]:
     """Steps 1-4: collect real market/news data, pick TA lesson, render charts, and save context JSON."""
     now_vn = datetime.now(VN_TZ)
     today_iso = now_vn.strftime("%Y-%m-%d")
+    if session not in ("morning", "evening"):
+        session = "morning" if now_vn.hour < 12 else "evening"
+    session_label = "🌅 Bản Sáng" if session == "morning" else "🌙 Bản Tối"
+    episode_id = f"{today_iso}-{session}"
 
     state = _load_state()
     lesson_index = int(state.get("lesson_index", 0))
     if state.get("last_run_date") and state["last_run_date"] != today_iso:
         lesson_index += 1
 
-    print(f"[1/4] Collecting market data ({today_iso})...")
+    print(f"[1/4] Collecting market data ({episode_id})...")
     market_data = collect_all_market_data()
+    market_data["session"] = session
+    market_data["session_label"] = session_label
 
     print("[2/4] Fetching recent economic & political news...")
     news = fetch_daily_news(max_items=8, hours_back=48)
@@ -77,7 +83,7 @@ def prepare_context() -> dict[str, Any]:
     print(f"[3/4] Selecting TA lesson #{lesson_index + 1} and matching chart...")
     lesson, case_stock = select_lesson_and_case_study(market_data["stocks"], lesson_index)
 
-    ep_dir = EPISODES_DIR / today_iso
+    ep_dir = EPISODES_DIR / episode_id
     ep_dir.mkdir(parents=True, exist_ok=True)
 
     print("[4/4] Rendering annotated TA charts...")
@@ -98,10 +104,13 @@ def prepare_context() -> dict[str, Any]:
             subtitle=f"Minh họa {lesson['title']}",
             focus=lesson["focus_indicator"],
         )
-        lesson_chart_rel = f"./episodes/{today_iso}/lesson_chart.png"
+        lesson_chart_rel = f"./episodes/{episode_id}/lesson_chart.png"
 
     context = {
-        "episode_id": today_iso,
+        "episode_id": episode_id,
+        "today_date_iso": today_iso,
+        "session": session,
+        "session_label": session_label,
         "lesson_index": lesson_index,
         "generated_at": market_data["generated_at"],
         "generated_date_vn": market_data["generated_date_vn"],
@@ -115,7 +124,7 @@ def prepare_context() -> dict[str, Any]:
         "lesson": lesson,
         "case_stock_symbol": case_stock["symbol"] if case_stock else None,
         "case_stock": _strip_private_keys(case_stock) if case_stock else None,
-        "vni_chart_rel_path": f"./episodes/{today_iso}/vnindex.png",
+        "vni_chart_rel_path": f"./episodes/{episode_id}/vnindex.png",
         "lesson_chart_rel_path": lesson_chart_rel,
     }
     PENDING_CONTEXT_PATH.write_text(json.dumps(context, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -160,6 +169,8 @@ def publish_episode(context: dict[str, Any], briefing: dict[str, Any]) -> Path:
 
     episode_record = {
         "episode_id": today_iso,
+        "session": context.get("session", "morning"),
+        "session_label": context.get("session_label", ""),
         "generated_at": context["generated_at"],
         "generated_date_vn": context["generated_date_vn"],
         "generated_time_vn": context["generated_time_vn"],
@@ -187,7 +198,7 @@ def publish_episode(context: dict[str, Any], briefing: dict[str, Any]) -> Path:
     print("[7/7] Building web app in docs/...")
     index_path = build_web_site(episodes)
 
-    _save_state({"lesson_index": context["lesson_index"], "last_run_date": today_iso})
+    _save_state({"lesson_index": context["lesson_index"], "last_run_date": context.get("today_date_iso", today_iso)})
     charts_to_attach = [ep_dir / "vnindex.png"]
     if (ep_dir / "lesson_chart.png").exists():
         charts_to_attach.append(ep_dir / "lesson_chart.png")
@@ -211,7 +222,7 @@ def publish_episode(context: dict[str, Any], briefing: dict[str, Any]) -> Path:
     return index_path
 
 
-def run_pipeline(prepare_only: bool = False, publish_file: str | None = None) -> None:
+def run_pipeline(prepare_only: bool = False, publish_file: str | None = None, session: str | None = None) -> None:
     if publish_file:
         context = json.loads(PENDING_CONTEXT_PATH.read_text(encoding="utf-8"))
         briefing = json.loads(Path(publish_file).read_text(encoding="utf-8"))
@@ -219,7 +230,7 @@ def run_pipeline(prepare_only: bool = False, publish_file: str | None = None) ->
         publish_episode(context, briefing)
         return
 
-    context = prepare_context()
+    context = prepare_context(session=session)
     if prepare_only:
         return
 
@@ -230,6 +241,8 @@ def run_pipeline(prepare_only: bool = False, publish_file: str | None = None) ->
             "generated_time_vn": context["generated_time_vn"],
             "market_trade_date_vn": context["market_trade_date_vn"],
             "is_weekend_or_closed": context["is_weekend_or_closed"],
+            "session": context.get("session", "morning"),
+            "session_label": context.get("session_label", "🌅 Bản Sáng"),
             "vnindex": context["vnindex"],
             "stocks": context["stocks"],
             "macro": context["macro"],
@@ -245,5 +258,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Daily Market & TA Podcast pipeline")
     parser.add_argument("--prepare-only", action="store_true", help="Fetch data/news & draw charts only")
     parser.add_argument("--publish-file", type=str, default=None, help="Publish from an agent-authored briefing JSON")
+    parser.add_argument("--session", type=str, choices=["morning", "evening"], default=None, help="Force morning or evening session")
     args = parser.parse_args()
-    run_pipeline(prepare_only=args.prepare_only, publish_file=args.publish_file)
+    run_pipeline(prepare_only=args.prepare_only, publish_file=args.publish_file, session=args.session)
