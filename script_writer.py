@@ -9,13 +9,13 @@ from typing import Any
 from config import GEMINI_API_KEY, GEMINI_FALLBACK_MODELS, VN_TZ
 
 BRAIN_BOOSTER_THEMES = [
-    ("Thám tử Báo cáo Tài chính", "Soi dòng tiền thật vs lợi nhuận sổ sách, hàng tồn kho và nợ vay doanh nghiệp"),
-    ("Bẫy Tâm Lý & Chiêu Trò Tài Chính", "Nhận diện hiệu ứng FOMO, gồng lỗ (sunk cost), mỏ neo hay chiêu kéo xả"),
-    ("Mô Hình Kinh Doanh & Chuỗi Giá Trị", "Cách doanh nghiệp kiếm tiền thật ngoài đời từ biên lợi nhuận và chuỗi cung ứng"),
-    ("Thám tử Báo cáo Tài chính", "Soi sức khỏe tài chính, vốn lưu động và áp lực lãi vay trên BCTC"),
-    ("Bẫy Tâm Lý & Chiêu Trò Tài Chính", "Cẩn thận bẫy tin tức giật tít, tâm lý bầy đàn và quản trị cảm xúc"),
-    ("Tư Duy Phản Biện Đa Chiều (Bull vs Bear)", "Đặt 2 góc nhìn đối lập (phe lạc quan vs phe thận trọng) cho sự kiện nóng tuần này"),
-    ("Tư Duy Phản Biện Đa Chiều (Bull vs Bear)", "Nhìn ngược lại số liệu bị giấu sau mặt báo để không bị tin tức dắt mũi"),
+    ("Bộ Lọc 3 Dòng KQKD (Thu – Chi – Nợ)", "Dịch tin vĩ mô thành lãi/lỗ: Doanh thu thu đồng nào, Giá vốn trả đồng nào, Nợ vay VND hay USD?"),
+    ("Gọng Kìm Vĩ Mô & Đánh Đổi (Trade-off)", "Mọi chính sách đều có cái giá phải trả: giữ tỷ giá vs giữ lãi suất thấp, kìm lạm phát vs cứu tăng trưởng"),
+    ("Phản Xạ Ngành: Hưởng Lợi vs Bị Kẹp vs Phòng Thủ", "Phân loại cổ phiếu theo độ thiết yếu hàng hóa (độ co giãn cầu, trading down) và rủi ro thuế quan"),
+    ("Thám tử Báo cáo Tài chính", "Soi dòng tiền thật vs lợi nhuận sổ sách, hàng tồn kho và áp lực lãi vay trên BCTC"),
+    ("Quyền Lực Thương Mại & Lợi Thế So Sánh", "Đọc tin thuế quan qua cán cân đàm phán, chi phí thay thế và đường dây tỷ giá -> doanh nghiệp"),
+    ("Bẫy Tâm Lý & Số Liệu Thật vs Cảm Nhận", "Tách bạch cảm nhận chi tiêu cá nhân, số liệu thống kê (CPI, xuất khẩu) và kịch bản dự báo"),
+    ("Tư Duy Phản Biện Đa Chiều (Bull vs Bear)", "Đặt 2 góc nhìn đối lập (phe lạc quan vs phe thận trọng) và 1 câu hỏi phản xạ nhanh cho sự kiện nóng"),
 ]
 
 
@@ -269,13 +269,13 @@ def _generate_gemini_briefing(
         "Hãy dựa 100% vào JSON dữ liệu thật dưới đây (TUYỆT ĐỐI KHÔNG tự bịa số liệu giá hay tin tức ngoài JSON) để viết:\n"
         "1) 'headline': tiêu đề ngắn gọn, bắt tai có ngày và ghi rõ buổi Sáng hoặc Tối (dựa theo session_label).\n"
         "2) 'intro_note': 2-3 câu mở đầu vui vẻ phù hợp thời điểm (nếu session=='morning': chào buổi sáng nạp năng lượng, nhấn mạnh tin Mỹ/Vàng/tỷ giá đêm qua trước giờ mở cửa; nếu session=='evening': chào buổi tối đi học/làm về, tổng kết phiên Việt Nam vừa đóng cửa và ôn bài nhẹ nhàng).\n"
-        "3) 'news_insights': danh sách 4-5 tin nổi bật từ JSON, mỗi tin gồm: 'title', 'so_what' (KHÔNG viết hời hợt, viết bằng từ cơ bản dễ hiểu nhưng giải thích đủ 3 lớp: (a) Chuyện gì xảy ra & vì sao, (b) Ảnh hưởng cụ thể về Việt Nam — tỷ giá USD/VND, lãi suất Ngân hàng Nhà nước, dòng tiền khối ngoại, chi phí doanh nghiệp, (c) Nhóm cổ phiếu Việt Nam nào hưởng lợi hoặc chịu áp lực như Ngân hàng, Bất động sản, Chứng khoán, Công nghệ, Thép, Bán lẻ/Xuất khẩu), 'tone' ('positive'|'caution'|'neutral').\n"
-        "4) 'market_deep_dive': 5-6 câu giải thích bằng ngôn ngữ bình dân bức tranh VN-Index & watchlist (vì sao dòng tiền chọn nhóm này, tránh nhóm kia dựa trên đường giá trung bình 20 ngày, độ nóng RSI, khối lượng).\n"
+        "3) 'news_insights': danh sách 4-5 tin nổi bật từ JSON, mỗi tin gồm: 'title', 'so_what' (KHÔNG viết hời hợt, viết bằng từ cơ bản dễ hiểu nhưng BẮT BUỘC giải thích đủ 3 lớp theo mạch Vĩ mô -> Tiền tệ -> Doanh nghiệp: (a) Chuyện gì xảy ra & cái giá đánh đổi/trade-off đằng sau chính sách (tách bạch giữa số liệu thật trong JSON và kịch bản giả định nếu... thì...), (b) Tác động dây chuyền về Việt Nam qua gọng kìm tỷ giá USD/VND – lãi suất NHNN – lạm phát/nguồn cung – dòng vốn ngoại, (c) Áp bộ lọc 3 dòng KQKD [Doanh thu thu USD/VND & độ thiết yếu hàng hóa (co giãn cầu, trading down) | Giá vốn nội địa hay nhập USD | Nợ vay VND/USD] để chỉ rõ nhóm cổ phiếu Việt Nam nào HƯỞNG LỢI NGƯỢC, nhóm nào PHÒNG THỦ và nhóm nào BỊ KẸP), 'tone' ('positive'|'caution'|'neutral').\n"
+        "4) 'market_deep_dive': 5-6 câu giải thích bằng ngôn ngữ bình dân bức tranh VN-Index & watchlist (vì sao dòng tiền chọn nhóm này, tránh nhóm kia dựa trên đường giá trung bình 20 ngày, độ nóng RSI, khối lượng và vị thế hưởng lợi/bị kẹp theo vĩ mô).\n"
         "5) 'case_walkthrough': 5-6 câu hướng dẫn cực kỳ dễ hiểu từng bước để người mới nhìn vào biểu đồ mã minh họa của bài học TA hôm nay (chỉ rõ giá mở/đóng cửa, râu nến, đường trung bình, khối lượng và tâm lý người mua/bán).\n"
-        "6) 'uni_exam_examples': danh sách 2 ví dụ thực tế (mỗi ví dụ là 1 object {'subject': '...', 'concept': '...', 'essay_example': '...'}) liên hệ TRỰC TIẾP tin tức hoặc cổ phiếu hôm nay vào 2 trong 5 môn học của sinh viên: [Quản trị tài chính, Lập dự án đầu tư, Kinh tế vi mô, Nguyên lý kế toán, Hệ thống thông tin kế toán (AIS)] để dùng làm ví dụ thi tự luận cuối kỳ.\n"
+        "6) 'uni_exam_examples': danh sách 2 ví dụ thực tế (mỗi ví dụ là 1 object {'subject': '...', 'concept': '...', 'essay_example': '...'}) liên hệ TRỰC TIẾP tin tức hoặc cổ phiếu hôm nay theo tư duy liên môn vào 2 môn trong nhóm: [Kinh tế vĩ mô, Kinh tế quốc tế, Lý thuyết tài chính tiền tệ, Kinh tế vi mô, Nguyên lý kế toán, Quản trị tài chính, Lập dự án đầu tư, Hệ thống thông tin kế toán (AIS)] để vừa dùng thi tự luận vừa rèn phản xạ nối dây.\n"
         "7) 'english_summary': 1 object gồm {'headline_en': '...', 'market_summary_en': '3-4 câu tiếng Anh cơ bản tóm tắt diễn biến thị trường & tin chính', 'ta_lesson_en': '2-3 câu tiếng Anh đơn giản giải thích bài học Phân tích kỹ thuật hôm nay', 'listening_script_en': 'đoạn văn 140-170 từ tiếng Anh CƠ BẢN, CÂU NGẮN RÕ RÀNG dùng để NGƯỜI MỚI TẬP LUYỆN NGHE TIẾNG ANH hàng ngày về chính bản tin kinh tế, ảnh hưởng tới Việt Nam và cổ phiếu minh họa hôm nay (không markdown)', 'vocab': danh sách 5 object {'term': '...', 'vn': '...', 'meaning': 'giải thích ngắn tiếng Việt dễ hiểu'} gồm 5 từ vựng xuất hiện trong bài nghe tiếng Anh}.\n"
-        "8) 'brain_booster': 1 object gồm {'theme': tên chủ đề trong today_brain_booster_theme, 'title': tiêu đề ngắn gọn thật cuốn, 'insight': '3-4 câu ĐẮT GIÁ, sắc sảo bằng từ ngữ bình dân gắn đúng chủ đề today_brain_booster_theme vào một cổ phiếu hoặc tin tức thật hôm nay giúp người nghe thông não (ví dụ chỉ ra góc nhìn Bull vs Bear, bẫy FOMO/sunk cost, hoặc chi tiết đắt giá trên BCTC)'}.\n"
-        "9) 'podcast_script': kịch bản đọc Audio tiếng Việt DÙNG TỪ CƠ BẢN DỄ NGHE DỄ HIỂU, NHÍ NHẢNH, DÍ DỎM (950-1.150 từ, KHÔNG dùng ký tự markdown như ** hay #, viết số thập phân bằng dấu phẩy để đọc tự nhiên). Giải thích rõ 'vì sao' và 'ảnh hưởng gì về Việt Nam', và kết thúc bằng 3-4 câu chốt 'Góc thông não' từ 'brain_booster'.\n\n"
+        "8) 'brain_booster': 1 object gồm {'theme': tên chủ đề trong today_brain_booster_theme, 'title': tiêu đề ngắn gọn thật cuốn, 'insight': '4-5 câu ĐẮT GIÁ, sắc sảo bằng từ ngữ bình dân gắn đúng chủ đề today_brain_booster_theme vào một cổ phiếu hoặc tin tức thật hôm nay (áp dụng bộ lọc 3 dòng KQKD hoặc gọng kìm tỷ giá – lãi suất – thuế quan), VÀ KẾT THÚC bằng 1 câu đố phản xạ nhanh kiểu: \"Thử đoán xem nếu [kịch bản vĩ mô thay đổi] thì [một ngành/mô hình doanh nghiệp cụ thể] sẽ hưởng lợi, phòng thủ hay bị kẹp?\"'}.\n"
+        "9) 'podcast_script': kịch bản đọc Audio tiếng Việt DÙNG TỪ CƠ BẢN DỄ NGHE DỄ HIỂU, NHÍ NHẢNH, DÍ DỎM (950-1.150 từ, KHÔNG dùng ký tự markdown như ** hay #, viết số thập phân bằng dấu phẩy để đọc tự nhiên). Nối mạch mượt từ tin thế giới -> đánh đổi chính sách (trade-off) -> gọng kìm tỷ giá/lãi suất Việt Nam -> lọc 3 dòng KQKD (thu đồng nào, chi đồng nào, nợ đồng nào) để gọi tên ngành hưởng lợi/bị kẹp, và kết thúc bằng phần 'Góc thông não' kèm 1 câu đố phản xạ nhanh từ 'brain_booster'.\n\n"
         "Trả về ĐÚNG 1 JSON object hợp lệ (không bọc markdown ```json).\n\n"
         f"DỮ LIỆU THẬT:\n{json.dumps(prompt_payload, ensure_ascii=False)}"
     )
